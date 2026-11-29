@@ -67,7 +67,7 @@ internal fun FeatureHeader(title: String, description: String? = null) {
             Image(
                 painter = painterResource(R.drawable.jibro_train_cat),
                 contentDescription = null,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 14.dp).height(84.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 10.dp).height(84.dp)
             )
             Column(
                 Modifier.fillMaxWidth().padding(start = 18.dp, end = 112.dp, top = 15.dp, bottom = 28.dp),

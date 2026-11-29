@@ -164,7 +164,7 @@ private fun HomeHero(
                 painter = painterResource(R.drawable.jibro_train_cat),
                 contentDescription = null,
                 modifier = Modifier.align(Alignment.BottomEnd)
-                    .padding(end = 8.dp, bottom = 13.dp)
+                    .padding(end = 8.dp, bottom = 7.dp)
                     .height(140.dp)
             )
             Column(
