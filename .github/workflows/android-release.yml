@@ -3,6 +3,8 @@ name: Android Release
 # Push a tag like v1.0.2 to upload to the internal test track.
 # Or run manually on a tag and pick another track. Production uploads are drafts:
 # roll them out from Play Console.
+# To upload a tag as a draft (e.g. when Play needs a new policy declaration first), set the
+# repository variable PLAY_RELEASE_STATUS=draft before pushing the tag, or run manually with status=draft.
 on:
   push:
     tags: ['v*.*.*']
@@ -13,6 +15,11 @@ on:
         type: choice
         default: internal
         options: [internal, alpha, beta, production]
+      status:
+        description: Release status (production is always a draft)
+        type: choice
+        default: completed
+        options: [completed, draft]
 
 permissions:
   contents: read
@@ -31,6 +38,7 @@ jobs:
         working-directory: jibrro
     env:
       TRACK: ${{ github.event.inputs.track || 'internal' }}
+      STATUS: ${{ github.event.inputs.status || vars.PLAY_RELEASE_STATUS || 'completed' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -47,7 +55,7 @@ jobs:
           code=$(( major * 10000 + minor * 100 + patch ))
           echo "JIBRO_VERSION_NAME=$major.$minor.$patch" >> "$GITHUB_ENV"
           echo "JIBRO_VERSION_CODE=$code" >> "$GITHUB_ENV"
-          echo "Version $major.$minor.$patch ($code) → $TRACK"
+          echo "Version $major.$minor.$patch ($code) → $TRACK ($STATUS)"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -92,7 +100,7 @@ jobs:
           releaseFiles: jibrro/app/build/outputs/bundle/release/app-release.aab
           releaseName: ${{ env.JIBRO_VERSION_NAME }}
           tracks: ${{ env.TRACK }}
-          status: ${{ env.TRACK == 'production' && 'draft' || 'completed' }}
+          status: ${{ env.TRACK == 'production' && 'draft' || env.STATUS }}
           whatsNewDirectory: jibrro/distribution/whatsnew
 
       - name: Remove secrets from the runner
