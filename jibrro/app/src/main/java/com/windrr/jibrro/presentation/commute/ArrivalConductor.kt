@@ -1,5 +1,8 @@
 package com.windrr.jibrro.presentation.commute
 
+import com.windrr.jibrro.presentation.component.TrackColors
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Path
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -53,22 +56,8 @@ internal fun ArrivalConductor() {
         val center = size.width / 2
         val horizon = size.height * 0.54f
         val mint = Signage.SoftSky
-        val rail = Signage.SafetyYellow
         drawRect(Signage.NavyDeep, Offset(0f, horizon), Size(size.width, size.height - horizon))
-        for (side in listOf(-1, 1)) {
-            drawLine(
-                rail.copy(alpha = 0.75f),
-                Offset(center + side * size.height * 0.14f, horizon),
-                Offset(center + side * size.height * 0.70f, size.height),
-                strokeWidth = 2.dp.toPx()
-            )
-        }
-        for (index in 1..5) {
-            val depth = index * index / 25f
-            val span = size.height * (0.15f + 0.54f * depth)
-            val y = horizon + (size.height - horizon) * depth
-            drawLine(mint.copy(alpha = 0.2f), Offset(center - span, y), Offset(center + span, y), 2.dp.toPx())
-        }
+        drawPerspectiveTrack(center, horizon)
         listOf(0.12f to 0.31f, 0.24f to 0.19f, 0.78f to 0.28f, 0.87f to 0.45f).forEach { (x, y) ->
             drawRect(mint.copy(alpha = 0.5f), Offset(size.width * x, size.height * y), Size(3.dp.toPx(), 3.dp.toPx()))
         }
@@ -89,5 +78,60 @@ internal fun ArrivalConductor() {
             drawRect(Color(0xFFFF916F), pole + Offset(2 * pixel, 0f), Size(10 * pixel, 6 * pixel))
             drawRect(Color(0xFFFFC395), pole + Offset(2 * pixel, pixel), Size(8 * pixel, pixel))
         }
+    }
+}
+
+/**
+ * Track running from the horizon toward the viewer: a gravel bed, wooden sleepers that grow
+ * wider and thicker as they come closer, and two steel rails.
+ */
+private fun DrawScope.drawPerspectiveTrack(center: Float, horizon: Float) {
+    val depthSpan = size.height - horizon
+    // Rail half-gauge at the horizon and at the bottom edge.
+    val farGauge = size.height * 0.11f
+    val nearGauge = size.height * 0.62f
+    fun gauge(t: Float) = farGauge + (nearGauge - farGauge) * t
+    fun yAt(t: Float) = horizon + depthSpan * t
+
+    fun quad(color: Color, t0: Float, t1: Float, inner0: Float, outer0: Float, inner1: Float, outer1: Float) {
+        drawPath(Path().apply {
+            moveTo(center + inner0, yAt(t0)); lineTo(center + outer0, yAt(t0))
+            lineTo(center + outer1, yAt(t1)); lineTo(center + inner1, yAt(t1)); close()
+        }, color)
+    }
+
+    // Ballast bed, a bit wider than the sleepers.
+    quad(TrackColors.Ballast, 0f, 1f, -gauge(0f) * 1.7f, gauge(0f) * 1.7f, -gauge(1f) * 1.7f, gauge(1f) * 1.7f)
+    // Gravel speckles, denser and bigger up close.
+    for (i in 0 until 70) {
+        val t = ((i * 37) % 100) / 100f
+        val side = (((i * 53) % 100) / 100f) * 2f - 1f
+        val x = center + side * gauge(t) * 1.6f
+        val dot = (1.dp.toPx() + 2.dp.toPx() * t)
+        drawRect(if (i % 3 == 0) TrackColors.BallastDark else TrackColors.BallastLight, Offset(x, yAt(t)), Size(dot, dot))
+    }
+    // Sleepers, spaced by perspective (closer together near the horizon).
+    for (index in 1..9) {
+        val t = (index / 9f).let { it * it }
+        val thickness = (0.025f + 0.07f * t)
+        val t1 = (t + thickness).coerceAtMost(1f)
+        val reach = 1.35f
+        quad(TrackColors.Sleeper, t, t1, -gauge(t) * reach, gauge(t) * reach, -gauge(t1) * reach, gauge(t1) * reach)
+        quad(TrackColors.SleeperTop, t, t + (t1 - t) * 0.35f, -gauge(t) * reach, gauge(t) * reach, -gauge(t) * reach, gauge(t) * reach)
+    }
+    // Rails: a steel body with a bright head, widening toward the viewer.
+    for (side in listOf(-1f, 1f)) {
+        val farWidth = 1.5.dp.toPx()
+        val nearWidth = 7.dp.toPx()
+        quad(
+            TrackColors.Rail, 0f, 1f,
+            side * gauge(0f) - farWidth, side * gauge(0f) + farWidth,
+            side * gauge(1f) - nearWidth, side * gauge(1f) + nearWidth
+        )
+        quad(
+            TrackColors.RailHead, 0f, 1f,
+            side * gauge(0f) - farWidth * 0.5f, side * gauge(0f) + farWidth * 0.5f,
+            side * gauge(1f) - nearWidth * 0.5f, side * gauge(1f) + nearWidth * 0.5f
+        )
     }
 }

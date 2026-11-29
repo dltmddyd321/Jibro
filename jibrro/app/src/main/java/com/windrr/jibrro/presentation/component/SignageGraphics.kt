@@ -40,6 +40,57 @@ internal fun PlatformEdge(modifier: Modifier = Modifier) {
     }
 }
 
+/** Pixel-art colors for railway track. */
+internal object TrackColors {
+    val Ballast = Color(0xFF2E3644)
+    val BallastLight = Color(0xFF4A5462)
+    val BallastDark = Color(0xFF1C222C)
+    val Sleeper = Color(0xFF6B4B33)
+    val SleeperTop = Color(0xFF8C6446)
+    val Rail = Color(0xFF8E9AA8)
+    val RailHead = Color(0xFFD3DAE2)
+    val RailShine = Color(0xFFF4F7FA)
+}
+
+/**
+ * Railway track seen from the side, in the app's pixel style: gravel ballast, wooden
+ * sleepers and a steel rail on top. The rail's top edge is [RAIL_TOP] below the strip's top,
+ * so a train image placed on it should overlap the strip by that much.
+ */
+@Composable
+internal fun RailTrack(modifier: Modifier = Modifier) {
+    Canvas(modifier.fillMaxWidth().height(TRACK_HEIGHT)) {
+        val px = 2.dp.toPx()
+        fun block(color: Color, x: Float, y: Float, w: Float, h: Float) =
+            drawRect(color, Offset(x * px, y * px), Size(w * px, h * px))
+        val columns = (size.width / px).toInt() + 1
+        val rows = (size.height / px).toInt() + 1
+
+        // Ballast: dark gravel with deterministic pixel speckles.
+        block(TrackColors.Ballast, 0f, 4f, columns.toFloat(), rows - 4f)
+        for (x in 0 until columns) for (y in 5 until rows) {
+            when ((x * 73 + y * 151 + x * y * 7) % 11) {
+                0, 5 -> block(TrackColors.BallastLight, x.toFloat(), y.toFloat(), 1f, 1f)
+                3 -> block(TrackColors.BallastDark, x.toFloat(), y.toFloat(), 1f, 1f)
+            }
+        }
+        // Sleepers (ties) every 8 px, partly buried in the ballast.
+        var x = 2
+        while (x < columns) {
+            block(TrackColors.Sleeper, x.toFloat(), 3f, 4f, 3f)
+            block(TrackColors.SleeperTop, x.toFloat(), 3f, 4f, 1f)
+            x += 8
+        }
+        // Rail: shiny head over a darker web.
+        block(TrackColors.Rail, 0f, 2f, columns.toFloat(), 1.5f)
+        block(TrackColors.RailHead, 0f, 1f, columns.toFloat(), 1f)
+        block(TrackColors.RailShine, 0f, 1f, columns.toFloat(), 0.5f)
+    }
+}
+
+internal val TRACK_HEIGHT = 18.dp
+internal val RAIL_TOP = 2.dp
+
 /** Filled rounded badge in the official line color, e.g. "2호선". */
 @Composable
 internal fun LineBadge(text: String, color: Color, modifier: Modifier = Modifier) {

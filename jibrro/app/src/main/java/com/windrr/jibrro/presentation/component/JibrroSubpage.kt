@@ -62,15 +62,15 @@ internal fun FeatureHeader(title: String, description: String? = null) {
         Box(Modifier.fillMaxWidth().heightIn(min = 104.dp)) {
             Column(Modifier.matchParentSize()) {
                 Spacer(Modifier.weight(1f))
-                PlatformEdge()
+                RailTrack()
             }
             Image(
                 painter = painterResource(R.drawable.jibro_train_cat),
                 contentDescription = null,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 9.dp).height(84.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 10.dp).height(84.dp)
             )
             Column(
-                Modifier.fillMaxWidth().padding(start = 18.dp, end = 112.dp, top = 15.dp, bottom = 24.dp),
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 112.dp, top = 15.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(title, style = MaterialTheme.typography.headlineSmall, fontFamily = JibroDisplay, fontWeight = FontWeight.Bold)
