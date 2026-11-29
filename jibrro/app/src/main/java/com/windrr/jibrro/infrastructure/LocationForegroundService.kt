@@ -106,7 +106,12 @@ class LocationForegroundService : Service() {
                 getDestination().distinctUntilChanged().collectLatest { destination ->
                     notifications.cancel(DESTINATION_NOTIFICATION)
                     cancelAlarm()
-                    if (destination == null) stopSelf() else track(destination)
+                    when {
+                        destination != null -> track(destination)
+                        // finishTrip() cleared it and stops the service itself once the widget is refreshed.
+                        clearing?.isActive == true -> Unit
+                        else -> stopSelf()
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -129,7 +134,7 @@ class LocationForegroundService : Service() {
             val position = if (BuildConfig.DEBUG && SimulatedLocations.ignoreStations.value) null
                 else locateOnLine(point.latitude, point.longitude, destination.name, stations)
             val fix = ApproachFix(distance, position?.stationsAway)
-            Log.i(TAG, "fix distance=${distance.toInt()} stationsAway=${fix.stationsAway} line=${position?.line}")
+            if (BuildConfig.DEBUG) Log.i(TAG, "fix distance=${distance.toInt()} stationsAway=${fix.stationsAway} line=${position?.line}")
 
             if (startMeters == null) startMeters = distance
             fix.stationsAway?.let { away -> startStations = maxOf(startStations ?: 0, away) }
@@ -182,7 +187,7 @@ class LocationForegroundService : Service() {
     /** Returns true when the announcement went to earphones. */
     private fun announce(stage: AlertStage, destination: Destination, fix: ApproachFix): Boolean {
         val text = announcement(stage, destination.name, fix.stationsAway) ?: return false
-        val spoken = announcer.announce(text)
+        val spoken = if (BuildConfig.DEBUG && SimulatedLocations.forceSpeaker.value) false else announcer.announce(text)
         Log.i(TAG, "announcement stage=$stage earphones=$spoken")
         return spoken
     }
@@ -223,7 +228,7 @@ class LocationForegroundService : Service() {
 
     /** A repeating alarm with a full-screen alarm screen (over the lock screen when allowed). */
     private fun ringAlarm(stage: AlertStage, destination: Destination, fix: ApproachFix) {
-        val earphones = announcer.earphonesConnected()
+        val earphones = !(BuildConfig.DEBUG && SimulatedLocations.forceSpeaker.value) && announcer.earphonesConnected()
         val channel = if (earphones) DestinationAlarmChannels.QUIET else DestinationAlarmChannels.LOUD
         val (title, text) = alertText(stage, destination.name, fix)
         val screen = PendingIntent.getActivity(
@@ -269,6 +274,7 @@ class LocationForegroundService : Service() {
 
     /** Clears the destination, refreshes the widget and stops tracking. */
     private fun finishTrip(delayMs: Long = 0L) {
+        Log.i(TAG, "finish requested delayMs=$delayMs alreadyClearing=${clearing?.isActive == true}")
         if (clearing?.isActive == true) return
         clearing = scope.launch {
             try {
@@ -352,6 +358,7 @@ class LocationForegroundService : Service() {
     )
 
     override fun onDestroy() {
+        Log.i(TAG, "service destroyed clearingActive=${clearing?.isActive == true}")
         scope.cancel()
         notifications.cancel(DESTINATION_NOTIFICATION)
         cancelAlarm()

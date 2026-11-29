@@ -13,4 +13,6 @@ internal object SimulatedLocations {
     val points = MutableSharedFlow<Coordinates>(replay = 1, extraBufferCapacity = 32)
     /** Pretend station data is unavailable, to exercise the distance-only fallback. */
     val ignoreStations = MutableStateFlow(false)
+    /** Treat earphones as disconnected, to exercise the loud speaker alarm. */
+    val forceSpeaker = MutableStateFlow(false)
 }

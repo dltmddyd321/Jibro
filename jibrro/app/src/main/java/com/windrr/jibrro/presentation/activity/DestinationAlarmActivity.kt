@@ -142,7 +142,7 @@ private fun AlarmScreen(station: String, stage: AlertStage, onDismiss: () -> Uni
             }
         }
         Text(
-            if (arrived) "목적지에 도착했어요. 잊은 물건 없이 내리세요." else "이번 역 다음이 내릴 역이에요. 내릴 준비를 하세요.",
+            if (arrived) "목적지에 도착했어요. 잊은 물건 없이 내리세요." else "다음 역에서 내려요. 미리 문 쪽으로 이동해 주세요.",
             color = Signage.Paper,
             textAlign = TextAlign.Center
         )

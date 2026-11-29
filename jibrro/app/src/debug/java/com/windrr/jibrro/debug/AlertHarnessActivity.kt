@@ -34,7 +34,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * positions station by station along the real line so the service runs every alert stage.
  *
  * adb shell am start -n com.windrr.jibrro/.debug.AlertHarnessActivity \
- *   --es scenario stations|distance|snooze --es station 모란 --es line 8호선 --ei from 5 --ei stepMs 1500
+ *   --es scenario stations|distance|snooze|speaker --es station 모란 --es line 8호선 --ei from 5 --ei stepMs 1500
  */
 class AlertHarnessActivity : ComponentActivity() {
     @EntryPoint
@@ -72,6 +72,7 @@ class AlertHarnessActivity : ComponentActivity() {
 
                 SimulatedLocations.points.resetReplayCache()
                 SimulatedLocations.ignoreStations.value = scenario == "distance"
+                SimulatedLocations.forceSpeaker.value = scenario == "speaker"
                 SimulatedLocations.active.value = true
                 deps.setDestination()(Destination(target.bldn_id, target.name, target.lat, target.lng))
                 app.syncDestinationAlert(Destination(target.bldn_id, target.name, target.lat, target.lng))
@@ -103,6 +104,7 @@ class AlertHarnessActivity : ComponentActivity() {
             } finally {
                 SimulatedLocations.active.value = false
                 SimulatedLocations.ignoreStations.value = false
+                SimulatedLocations.forceSpeaker.value = false
             }
         }
     }
