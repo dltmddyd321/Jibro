@@ -129,7 +129,7 @@ private fun AlarmScreen(station: String, stage: AlertStage, onDismiss: () -> Uni
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(if (arrived) "도착" else "다음 역", fontWeight = FontWeight.SemiBold)
+                    Text(if (arrived) "도착 · 지금 내리세요" else "다음 역", fontWeight = FontWeight.SemiBold)
                     Text(
                         stationName(station),
                         fontFamily = JibroDisplay,
@@ -142,8 +142,11 @@ private fun AlarmScreen(station: String, stage: AlertStage, onDismiss: () -> Uni
             }
         }
         Text(
-            if (arrived) "목적지에 도착했어요. 잊은 물건 없이 내리세요." else "다음 역에서 내려요. 미리 문 쪽으로 이동해 주세요.",
-            color = Signage.Paper,
+            if (arrived) "문이 닫히기 전에\n지금 바로 내리세요!" else "다음 역에서 내려요. 미리 문 쪽으로 이동해 주세요.",
+            color = if (arrived) Signage.SafetyYellow else Signage.Paper,
+            fontSize = if (arrived) 24.sp else 16.sp,
+            fontWeight = if (arrived) FontWeight.Bold else FontWeight.Normal,
+            lineHeight = if (arrived) 32.sp else 22.sp,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.weight(1f))

@@ -78,7 +78,7 @@ class DestinationAlertPolicyTest {
     fun announcementsSoundLikeSubwayAnnouncements() {
         assertEquals("다음 역은 모란역, 내리실 역입니다.", announcement(AlertStage.NEXT_STOP, "모란", 1))
         assertEquals("모란역까지 두 정거장 남았습니다.", announcement(AlertStage.PREPARE, "모란", 2))
-        assertTrue(announcement(AlertStage.ARRIVED, "모란역", 0)!!.startsWith("모란역에 도착했습니다"))
+        assertEquals("모란역에 도착했습니다. 문이 닫히기 전에 지금 바로 내리세요.", announcement(AlertStage.ARRIVED, "모란역", 0))
         assertNull(announcement(AlertStage.HEADS_UP, "모란", 3))
     }
 
@@ -94,5 +94,6 @@ class DestinationAlertPolicyTest {
         assertEquals("다음 역에서 내리세요" to "다음 역은 모란역이에요.", alertText(AlertStage.NEXT_STOP, "모란", stations(1)))
         assertEquals("곧 내릴 준비를 하세요" to "모란역까지 2정거장 전이에요.", alertText(AlertStage.PREPARE, "모란", stations(2)))
         assertEquals("목적지에 가까워지고 있어요" to "모란역까지 1.9km이에요.", alertText(AlertStage.HEADS_UP, "모란", meters(1_900.0)))
+        assertEquals("모란역 도착! 지금 내리세요" to "문이 닫히기 전에 서둘러 내리세요.", alertText(AlertStage.ARRIVED, "모란", stations(0, 80.0)))
     }
 }

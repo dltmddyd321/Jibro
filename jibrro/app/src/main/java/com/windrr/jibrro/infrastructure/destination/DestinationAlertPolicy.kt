@@ -81,7 +81,7 @@ internal fun announcement(stage: AlertStage, station: String, stationsAway: Int?
             else "${name}에 가까워지고 있습니다."
         AlertStage.NEXT_STOP -> if (stationsAway == 0) "곧 ${name}에 도착합니다. 내리실 준비를 해 주세요."
             else "다음 역은 ${name}, 내리실 역입니다."
-        AlertStage.ARRIVED -> "${name}에 도착했습니다. 잊으신 물건 없이 안녕히 가세요."
+        AlertStage.ARRIVED -> "${name}에 도착했습니다. 문이 닫히기 전에 지금 바로 내리세요."
     }
 }
 
@@ -93,7 +93,7 @@ internal fun alertText(stage: AlertStage, station: String, fix: ApproachFix): Pa
         AlertStage.HEADS_UP -> "목적지에 가까워지고 있어요" to "${name}까지 ${where}이에요."
         AlertStage.PREPARE -> "곧 내릴 준비를 하세요" to "${name}까지 ${where}이에요."
         AlertStage.NEXT_STOP -> "다음 역에서 내리세요" to "다음 역은 ${name}이에요."
-        AlertStage.ARRIVED -> "${name}에 도착했어요" to "목적지 알림을 마쳤어요."
+        AlertStage.ARRIVED -> "${name} 도착! 지금 내리세요" to "문이 닫히기 전에 서둘러 내리세요."
     }
 }
 
