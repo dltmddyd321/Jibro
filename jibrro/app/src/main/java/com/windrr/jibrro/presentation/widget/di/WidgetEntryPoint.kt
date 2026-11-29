@@ -1,5 +1,6 @@
 package com.windrr.jibrro.presentation.widget.di
 
+import com.windrr.jibrro.domain.usecase.GetDestinationUseCase
 import com.windrr.jibrro.domain.usecase.GetCheckStationListUseCase
 import com.windrr.jibrro.domain.usecase.GetClosestStationUseCase
 import com.windrr.jibrro.domain.usecase.GetLastLocationUseCase
@@ -15,4 +16,5 @@ interface WidgetEntryPoint {
     fun getClosestStationUseCase(): GetClosestStationUseCase
     fun getCheckStationListUseCase(): GetCheckStationListUseCase
     fun getLastLocationUseCase(): GetLastLocationUseCase
+    fun getDestinationUseCase(): GetDestinationUseCase
 }

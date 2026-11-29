@@ -1,5 +1,10 @@
 package com.windrr.jibrro.presentation.activity
 
+import kotlinx.coroutines.launch
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import com.windrr.jibrro.infrastructure.syncDestinationAlert
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -66,6 +71,13 @@ class LikeStationActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         if (intent.getStringExtra("startMode") == "destination") {
+            // This screen can be opened straight from the home-screen widget, without MainActivity,
+            // so it has to start or stop destination tracking itself.
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    settingsViewModel.destination.collect { syncDestinationAlert(it) }
+                }
+            }
             setContent {
                 val stations by stationViewModel.stationList.collectAsState()
                 val destination by settingsViewModel.destination.collectAsState()
