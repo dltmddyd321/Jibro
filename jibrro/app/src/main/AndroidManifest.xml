@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Destination alarm screen over the lock screen (Play Console declaration required). -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Android 16 Live Update for destination tracking progress. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission
@@ -36,6 +40,15 @@
             android:exported="false"
             android:label="@string/title_activity_settings"
             android:theme="@style/Theme.Jibrro" />
+        <activity
+            android:name=".presentation.activity.DestinationAlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.windrr.jibrro.alarm"
+            android:theme="@style/Theme.Jibrro"
+            android:turnScreenOn="true" />
         <activity
             android:name=".presentation.activity.LikeStationActivity"
             android:exported="false"
@@ -88,6 +101,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_arrival_info" />
+        </receiver>
+
+        <receiver
+            android:name=".presentation.widget.DestinationAlertWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_destination_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_destination_alert" />
         </receiver>
 
         <service

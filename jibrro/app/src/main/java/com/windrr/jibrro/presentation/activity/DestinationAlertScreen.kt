@@ -1,5 +1,15 @@
 package com.windrr.jibrro.presentation.activity
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
+import android.os.Build
+import android.net.Uri
+import android.content.Intent
+import android.app.NotificationManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,8 +114,9 @@ internal fun DestinationAlertScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    FeatureHeader("내릴 역을 골라요", "2km · 1km · 500m 이내에\n들어오면 알려드려요.")
+                    FeatureHeader("내릴 역을 골라요", "3정거장 전부터 알려주고,\n다음 역이 내릴 역이면 알람으로 깨워요.")
                 }
+                item { FullScreenAlarmHint() }
                 if (destination != null) {
                     item {
                         Surface(
@@ -193,6 +204,36 @@ internal fun DestinationAlertScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Android 14+ may block the lock-screen alarm screen; offer the setting when it does. */
+@Composable
+private fun FullScreenAlarmHint() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(true) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            allowed = context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+        }
+    }
+    if (allowed) return
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(18.dp), color = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("잠금화면 알람 화면이 꺼져 있어요", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "허용하면 내릴 역 직전에 잠금화면 위로 큰 알람 화면이 떠요. 허용하지 않아도 알람 소리와 진동은 울려요.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            TextButton(onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
+                )
+            }) { Text("허용하러 가기") }
         }
     }
 }

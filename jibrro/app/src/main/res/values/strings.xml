@@ -33,4 +33,7 @@
     <string name="widget_title">지하철 도착</string>
     <string name="widget_desc">가까운 역과 즐겨찾기 역의 지하철 도착 정보를 확인하세요.</string>
     <string name="widget_loading">도착 정보 수신 중</string>
+    <string name="widget_destination_title">목적지 알림</string>
+    <string name="widget_destination_cta">내릴 역 설정</string>
+    <string name="widget_destination_desc">한 번 탭으로 목적지 알림을 설정하거나 끌 수 있어요.</string>
 </resources>

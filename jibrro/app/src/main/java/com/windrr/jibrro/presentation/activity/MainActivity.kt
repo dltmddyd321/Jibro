@@ -1,5 +1,6 @@
 package com.windrr.jibrro.presentation.activity
 
+import com.windrr.jibrro.infrastructure.syncDestinationAlert
 import androidx.compose.foundation.shape.CircleShape
 import com.windrr.jibrro.presentation.commute.rideColor
 import com.windrr.jibrro.presentation.component.LineBadge
@@ -83,9 +84,6 @@ import com.windrr.jibrro.presentation.commute.TransitIcon
 import com.windrr.jibrro.presentation.commute.TransitLoadingCard
 import com.windrr.jibrro.presentation.commute.TransitLoadingContent
 import com.windrr.jibrro.presentation.commute.homeRouteItems
-import com.windrr.jibrro.infrastructure.LocationForegroundService
-import com.windrr.jibrro.infrastructure.AlertFeature
-import com.windrr.jibrro.infrastructure.alertPermissions
 import com.windrr.jibrro.presentation.component.BannerAdView
 import com.windrr.jibrro.presentation.component.DestinationBanner
 import com.windrr.jibrro.presentation.component.ImportantAlertPermissionOverlay
@@ -122,20 +120,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                settingsViewModel.destination.collect { destination ->
-                    val service = Intent(this@MainActivity, LocationForegroundService::class.java)
-                    if (destination != null && alertPermissions(AlertFeature.DESTINATION).ready) {
-                        try {
-                            ContextCompat.startForegroundService(this@MainActivity, service)
-                        } catch (_: SecurityException) {
-                            stopService(service)
-                        } catch (_: IllegalStateException) {
-                            stopService(service)
-                        }
-                    } else {
-                        stopService(service)
-                    }
-                }
+                settingsViewModel.destination.collect { syncDestinationAlert(it) }
             }
         }
 
