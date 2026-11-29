@@ -52,7 +52,7 @@ import com.windrr.jibrro.domain.commute.CommuteRoute
 import com.windrr.jibrro.domain.commute.Coordinates
 import com.windrr.jibrro.domain.commute.HomeLocation
 import com.windrr.jibrro.domain.commute.TransitMode
-import com.windrr.jibrro.presentation.component.PlatformEdge
+import com.windrr.jibrro.presentation.component.RailTrack
 import com.windrr.jibrro.presentation.ui.theme.Signage
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -157,19 +157,19 @@ private fun HomeHero(
         Box(Modifier.fillMaxWidth().heightIn(min = 172.dp)) {
             Column(Modifier.matchParentSize()) {
                 Spacer(Modifier.weight(1f))
-                PlatformEdge()
+                RailTrack()
             }
-            // The train rolls in on the right and stops on the platform edge.
+            // The train rolls in on the right and stops on the rail (wheels on the rail's top edge).
             Image(
                 painter = painterResource(R.drawable.jibro_train_cat),
                 contentDescription = null,
                 modifier = Modifier.align(Alignment.BottomEnd)
-                    .padding(end = 8.dp, bottom = 9.dp)
+                    .padding(end = 8.dp, bottom = 13.dp)
                     .height(140.dp)
             )
             Column(
                 Modifier.fillMaxWidth()
-                    .padding(start = 19.dp, end = 158.dp, top = 14.dp, bottom = 22.dp),
+                    .padding(start = 19.dp, end = 158.dp, top = 14.dp, bottom = 26.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
