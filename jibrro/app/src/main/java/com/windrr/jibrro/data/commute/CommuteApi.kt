@@ -19,6 +19,7 @@ internal interface RouteApi {
         @Query("EX") homeLongitude: Double,
         @Query("EY") homeLatitude: Double,
         @Query("SearchType") searchType: Int = 0,
+        @Query("SearchPathType") pathType: Int = 0,
         @Query("lang") language: Int = 0
     ): Response<RouteResponse>
 }

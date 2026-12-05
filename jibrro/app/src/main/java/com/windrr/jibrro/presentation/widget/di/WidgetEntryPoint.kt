@@ -1,5 +1,7 @@
 package com.windrr.jibrro.presentation.widget.di
 
+import com.windrr.jibrro.data.commute.CommuteRepository
+import com.windrr.jibrro.data.repository.datasource.SettingsLocalDataSource
 import com.windrr.jibrro.domain.usecase.GetDestinationUseCase
 import com.windrr.jibrro.domain.usecase.GetCheckStationListUseCase
 import com.windrr.jibrro.domain.usecase.GetClosestStationUseCase
@@ -17,4 +19,6 @@ interface WidgetEntryPoint {
     fun getCheckStationListUseCase(): GetCheckStationListUseCase
     fun getLastLocationUseCase(): GetLastLocationUseCase
     fun getDestinationUseCase(): GetDestinationUseCase
+    fun commuteRepository(): CommuteRepository
+    fun settingsLocalDataSource(): SettingsLocalDataSource
 }

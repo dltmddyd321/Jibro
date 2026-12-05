@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.windrr.jibrro.data.commute.CommuteRepository
+import com.windrr.jibrro.data.commute.Homebound
 import com.windrr.jibrro.data.commute.RouteSearch
 import com.windrr.jibrro.data.repository.datasource.SettingsLocalDataSource
 import com.windrr.jibrro.domain.commute.BoardingArrival
@@ -76,6 +77,10 @@ class HomeRouteViewModel @Inject constructor(
     val routes = _routes.asStateFlow()
     private val _homeSearch = MutableStateFlow(HomeSearchState())
     val homeSearch = _homeSearch.asStateFlow()
+    private val nearbyStation = MutableStateFlow<String?>(null)
+    private val _nearbyHomebound = MutableStateFlow<Homebound?>(null)
+    /** Trains at the nearest station that lead home; null while it is still being worked out. */
+    val nearbyHomebound = _nearbyHomebound.asStateFlow()
 
     private val visible = MutableStateFlow(false)
     private val refresh = MutableStateFlow(0)
@@ -83,6 +88,28 @@ class HomeRouteViewModel @Inject constructor(
     private var searchJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            combine(home, nearbyStation, refresh) { home, station, _ -> home to station }
+                .collectLatest { (home, station) ->
+                    _nearbyHomebound.value = null
+                    if (station == null) return@collectLatest
+                    if (home == null) {
+                        _nearbyHomebound.value = Homebound.NoHome
+                        return@collectLatest
+                    }
+                    val point = withContext(Dispatchers.IO) {
+                        stations.getSubwayStations().asSequence()
+                            .filter { it.name == station }
+                            .map { Coordinates(it.lat, it.lng) }
+                            .firstOrNull { it.isValid }
+                    }
+                    _nearbyHomebound.value = if (point == null) {
+                        Homebound.Unavailable("역 위치를 찾지 못해 집 방향을 확인하지 못했어요.")
+                    } else {
+                        repository.homebound(station, point, home.point)
+                    }
+                }
+        }
         viewModelScope.launch {
             combine(home, origin, refresh) { home, origin, _ -> home to origin }
                 .collectLatest { (home, origin) ->
@@ -128,6 +155,10 @@ class HomeRouteViewModel @Inject constructor(
                     }
                 }
         }
+    }
+
+    fun setNearbyStation(name: String?) {
+        nearbyStation.value = name
     }
 
     fun setVisible(active: Boolean) {

@@ -70,9 +70,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.windrr.jibrro.data.commute.Homebound
+import com.windrr.jibrro.data.commute.homeboundRows
 import com.windrr.jibrro.data.commute.subwayArrival
 import com.windrr.jibrro.presentation.commute.HomeLocationPicker
 import com.windrr.jibrro.presentation.commute.HomeRouteViewModel
+import com.windrr.jibrro.presentation.commute.NEAR_HOME_CAPTION
+import com.windrr.jibrro.presentation.commute.homeboundNotice
+import com.windrr.jibrro.presentation.commute.nearbyStationLabel
 import com.windrr.jibrro.data.model.Destination
 import com.windrr.jibrro.domain.commute.BoardingArrival
 import com.windrr.jibrro.domain.commute.TransitMode
@@ -133,6 +138,7 @@ class MainActivity : ComponentActivity() {
                 val locating by homeRouteViewModel.locating.collectAsState()
                 val routes by homeRouteViewModel.routes.collectAsState()
                 val homeSearch by homeRouteViewModel.homeSearch.collectAsState()
+                val nearbyHomebound by homeRouteViewModel.nearbyHomebound.collectAsState()
                 val stationName by stationViewModel.closestStation.collectAsState()
                 val destination by settingsViewModel.destination.collectAsState()
                 val arrivalMap by subwayArrivalViewModel.arrivalMap.collectAsState()
@@ -187,6 +193,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(origin) {
                     origin?.let { stationViewModel.findClosestStation(it.latitude, it.longitude) }
                 }
+                LaunchedEffect(closest) { homeRouteViewModel.setNearbyStation(closest) }
                 LaunchedEffect(lifecycle, sections, closest) {
                     if (sections.isNotEmpty()) {
                         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -244,31 +251,56 @@ class MainActivity : ComponentActivity() {
                             onArrivalDetails = { startActivity(it.intent(this@MainActivity)) }
                         )
                         sections.forEach { name ->
+                            // The nearest station only lists trains that lead home (every direction when
+                            // it is the station by home); favorites list everything.
+                            val homebound = nearbyHomebound.takeIf { name == closest }
                             item(key = "station:$name") {
                                 Column(Modifier.padding(top = 12.dp)) {
                                     Text(
-                                        if (name == closest) "가까운 지하철역" else "즐겨찾기",
+                                        if (name == closest) nearbyStationLabel(homebound) else "즐겨찾기",
                                         style = MaterialTheme.typography.labelLarge
                                     )
                                     Text("${name}역", style = MaterialTheme.typography.titleLarge, fontFamily = JibroDisplay, fontWeight = FontWeight.Bold)
+                                    if (homebound == Homebound.NearHome) {
+                                        Text(
+                                            NEAR_HOME_CAPTION,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
-                            when (val state = arrivalMap[name]) {
-                                null, is Result.Loading -> item(key = "station-loading:$name") {
-                                    TransitLoadingCard(TransitLoadingContent.STATION)
+                            val notice = homebound?.let(::homeboundNotice)
+                            val state = arrivalMap[name]
+                            when {
+                                notice != null -> item(key = "station-notice:$name") {
+                                    Text(
+                                        notice,
+                                        color = if (homebound is Homebound.Unavailable) MaterialTheme.colorScheme.error
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
-                                is Result.Error -> item {
+                                name == closest && homebound == null || state == null || state is Result.Loading ->
+                                    item(key = "station-loading:$name") {
+                                        TransitLoadingCard(TransitLoadingContent.STATION)
+                                    }
+                                state is Result.Error -> item {
                                     Text(
                                         state.message ?: "실시간 도착 정보를 불러오지 못했어요.",
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
-                                is Result.Success -> {
+                                state is Result.Success -> {
                                     val now = System.currentTimeMillis()
-                                    val arrivals = state.data.orEmpty().mapNotNull { row ->
+                                    val rows = state.data.orEmpty().let { rows ->
+                                        if (homebound is Homebound.Rides) homeboundRows(rows, homebound.legs) else rows
+                                    }
+                                    val arrivals = rows.mapNotNull { row ->
                                         subwayArrival(row, now)?.let { row to it }
                                     }.sortedBy { it.first.subwayId }
-                                    if (arrivals.isEmpty()) item { Text("실시간 도착 정보 없음") }
+                                    if (arrivals.isEmpty()) item {
+                                        Text(if (homebound is Homebound.Rides) "집 방향 실시간 도착 정보 없음" else "실시간 도착 정보 없음")
+                                    }
                                     items(arrivals) { (row, arrival) ->
                                         SubwayArrivalItemCard(
                                             arrival = arrival,

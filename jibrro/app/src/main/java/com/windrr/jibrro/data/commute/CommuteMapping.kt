@@ -70,11 +70,8 @@ private fun subwayLineId(name: String): String? {
 private fun normalizedStation(name: String?) = name.orEmpty().replace(stationQualifier, "")
     .trim().removeSuffix("역").replace(" ", "")
 
-internal fun selectSubwayArrival(
-    rows: List<RealtimeArrival>,
-    leg: CommuteLeg,
-    nowMillis: Long
-): BoardingArrival? {
+/** Whether this realtime row is a train the rider can take for [leg] (same line, direction and path). */
+internal fun RealtimeArrival.servesRide(leg: CommuteLeg): Boolean {
     val lineIds = leg.lines.mapNotNull { subwayLineId(it.name) }
     val boarding = normalizedStation(leg.start)
     val nextStation = leg.stations.dropWhile { normalizedStation(it) == boarding }
@@ -86,21 +83,39 @@ internal fun selectSubwayArrival(
     }
     val destination = normalizedStation(leg.end)
 
+    if (subwayId !in lineIds || normalizedStation(statnNm) != boarding) return false
+    if (direction.isNotEmpty() && updnLine !in direction) return false
+    val terminal = normalizedStation(bstatnNm)
+    val heading = trainLineNm.orEmpty().substringAfter(" - ", "")
+        .removeSuffix("방면").let(::normalizedStation)
+    val way = normalizedStation(leg.direction?.removeSuffix("방면")?.removeSuffix("행"))
+    val endsBeforeDestination = terminal.isNotEmpty() && terminal != destination &&
+        leg.stations.dropLast(1).any { normalizedStation(it) == terminal }
+    val samePath = (terminal.isNotEmpty() && terminal == destination && direction.isNotEmpty()) ||
+        (nextStation != null && heading == nextStation) ||
+        (nextStation == null && way.isNotEmpty() && (heading == way || terminal == way))
+    return samePath && !endsBeforeDestination && btrainSttus.orEmpty().trim() in setOf("", "일반")
+}
+
+/** Subway legs in [routes] that board at [station]: the trains from that station that actually lead home. */
+internal fun homeboundLegs(routes: List<CommuteRoute>, station: String): List<CommuteLeg> {
+    val boarding = normalizedStation(station)
+    return routes.mapNotNull { it.firstRide }
+        .filter { it.mode == TransitMode.SUBWAY && normalizedStation(it.start) == boarding }
+        .distinct()
+}
+
+/** Keeps only rows for trains that serve one of the homebound [legs]. */
+internal fun homeboundRows(rows: List<RealtimeArrival>, legs: List<CommuteLeg>): List<RealtimeArrival> =
+    rows.filter { row -> legs.any { row.servesRide(it) } }
+
+internal fun selectSubwayArrival(
+    rows: List<RealtimeArrival>,
+    leg: CommuteLeg,
+    nowMillis: Long
+): BoardingArrival? {
     return rows.asSequence()
-        .filter { it.subwayId in lineIds && normalizedStation(it.statnNm) == boarding }
-        .filter { direction.isEmpty() || it.updnLine in direction }
-        .filter { arrival ->
-            val terminal = normalizedStation(arrival.bstatnNm)
-            val heading = arrival.trainLineNm.orEmpty().substringAfter(" - ", "")
-                .removeSuffix("방면").let(::normalizedStation)
-            val way = normalizedStation(leg.direction?.removeSuffix("방면")?.removeSuffix("행"))
-            val endsBeforeDestination = terminal.isNotEmpty() && terminal != destination &&
-                leg.stations.dropLast(1).any { normalizedStation(it) == terminal }
-            val samePath = (terminal.isNotEmpty() && terminal == destination && direction.isNotEmpty()) ||
-                (nextStation != null && heading == nextStation) ||
-                (nextStation == null && way.isNotEmpty() && (heading == way || terminal == way))
-            samePath && !endsBeforeDestination && arrival.btrainSttus.orEmpty().trim() in setOf("", "일반")
-        }
+        .filter { it.servesRide(leg) }
         .mapNotNull { row ->
             subwayArrival(row, nowMillis)?.let { arrival ->
                 val order = row.ordkey.orEmpty().getOrNull(1)?.digitToIntOrNull() ?: Int.MAX_VALUE

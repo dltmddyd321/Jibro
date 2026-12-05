@@ -96,6 +96,38 @@ class CommuteMappingTest {
     }
 
     @Test
+    fun keepsOnlyHomeboundTrainsAtTheNearestStation() {
+        // 삼동 → 모란: ride 경강선 toward 판교 and change at 이매. 여주행 trains lead away from home.
+        val routes = gson.fromJson(
+            """{"result":{"searchType":0,"path":[
+                {"info":{"totalTime":12},"subPath":[
+                    {"trafficType":1,"sectionTime":5,"startName":"삼동","endName":"이매","wayCode":1,
+                        "way":"이매","lane":[{"name":"경강선"}],
+                        "passStopList":{"stations":[{"stationName":"삼동"},{"stationName":"이매"}]}},
+                    {"trafficType":1,"sectionTime":4,"startName":"이매","endName":"모란","wayCode":2,
+                        "lane":[{"name":"수인분당선"}]}
+                ]}
+            ]}}""",
+            RouteResponse::class.java
+        ).result?.path.orEmpty().mapNotNull { it.toRoute() }
+        val legs = homeboundLegs(routes, "삼동")
+        assertEquals(listOf("이매"), legs.map { it.end })
+        assertEquals(emptyList<Any>(), homeboundLegs(routes, "경기광주"))
+
+        fun gyeonggang(direction: String, terminal: String, heading: String) = gson.fromJson(
+            """{"statnNm":"삼동","subwayId":"1081","updnLine":"$direction","bstatnNm":"$terminal",
+                "trainLineNm":"${terminal}행 - ${heading}방면","btrainSttus":"일반",
+                "recptnDt":"2026-11-22 17:26:10","barvlDt":"120","arvlMsg2":"2번째 전","arvlCd":"99"}""",
+            RealtimeArrival::class.java
+        )
+        val toPangyo = gyeonggang("상행", "판교", "이매")
+        val toYeoju = gyeonggang("하행", "여주", "경기광주")
+
+        assertEquals(listOf(toPangyo), homeboundRows(listOf(toYeoju, toPangyo), legs))
+        assertEquals(emptyList<RealtimeArrival>(), homeboundRows(listOf(toYeoju), legs))
+    }
+
+    @Test
     fun usesArrivalMessageWhenSubwayForecastIsMissing() {
         val arrival = subwayArrival(
             train(direction = "하행", forecast = "0", message = "4분 30초 후 (삼각지)", orderKey = ""),
