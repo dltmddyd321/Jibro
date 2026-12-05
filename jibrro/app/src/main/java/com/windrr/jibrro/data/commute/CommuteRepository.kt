@@ -2,6 +2,7 @@ package com.windrr.jibrro.data.commute
 
 import com.windrr.jibrro.BuildConfig
 import com.windrr.jibrro.domain.commute.BoardingArrival
+import com.windrr.jibrro.domain.commute.CommuteLeg
 import com.windrr.jibrro.domain.commute.CommuteRoute
 import com.windrr.jibrro.domain.commute.Coordinates
 import com.windrr.jibrro.domain.commute.TransitMode
@@ -15,6 +16,7 @@ import kotlinx.coroutines.sync.withPermit
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,6 +29,15 @@ sealed interface RouteSearch {
     data class Found(val routes: List<CommuteRoute>) : RouteSearch
 }
 
+/** Which trains at a station lead to the saved home. */
+sealed interface Homebound {
+    data object NoHome : Homebound
+    data object NearHome : Homebound
+    data class Unavailable(val message: String) : Homebound
+    /** Subway legs boarding at the station toward home. Empty when no train from it leads home. */
+    data class Rides(val legs: List<CommuteLeg>) : Homebound
+}
+
 @Singleton
 class CommuteRepository @Inject constructor(
     client: OkHttpClient,
@@ -37,13 +48,38 @@ class CommuteRepository @Inject constructor(
     private val buses = retrofit("http://ws.bus.go.kr/").create(SeoulBusApi::class.java)
     private val gyeonggiBuses = retrofit("https://apis.data.go.kr/").create(GyeonggiBusApi::class.java)
 
-    suspend fun findRoutes(origin: Coordinates, home: Coordinates): RouteSearch {
+    private val homeboundCache = ConcurrentHashMap<Pair<String, Coordinates>, Pair<Long, Homebound>>()
+
+    /**
+     * Subway rides from [station] toward [home], looked up as subway-only routes from the station itself.
+     * Results are cached per station and home because the direction home does not change minute to minute.
+     */
+    suspend fun homebound(station: String, stationPoint: Coordinates, home: Coordinates): Homebound {
+        val key = station to home
+        val now = System.currentTimeMillis()
+        homeboundCache[key]?.takeIf { now - it.first < HOMEBOUND_CACHE_MILLIS }?.let { return it.second }
+        val result = when (val search = available { findRoutes(stationPoint, home, subwayOnly = true) }) {
+            null -> Homebound.Unavailable("집 방향을 확인하지 못했어요. 연결 상태를 확인해 주세요.")
+            RouteSearch.MissingKey -> Homebound.Unavailable("경로 서비스를 사용할 수 없어 집 방향을 확인하지 못했어요.")
+            RouteSearch.NearHome -> Homebound.NearHome
+            is RouteSearch.Error -> Homebound.Unavailable(search.message)
+            is RouteSearch.Empty -> Homebound.Rides(emptyList())
+            is RouteSearch.Found -> Homebound.Rides(homeboundLegs(search.routes, station))
+        }
+        if (result !is Homebound.Unavailable) homeboundCache[key] = now to result
+        return result
+    }
+
+    suspend fun findRoutes(origin: Coordinates, home: Coordinates, subwayOnly: Boolean = false): RouteSearch {
         if (distanceInMeters(origin.latitude, origin.longitude, home.latitude, home.longitude) <= 100.0) {
             return RouteSearch.NearHome
         }
         val key = BuildConfig.ODSAY_API_KEY
         if (key.isBlank()) return RouteSearch.MissingKey
-        val response = routes.routes(key, origin.longitude, origin.latitude, home.longitude, home.latitude)
+        val response = routes.routes(
+            key, origin.longitude, origin.latitude, home.longitude, home.latitude,
+            pathType = if (subwayOnly) 1 else 0
+        )
         val body = response.body()
         if (!response.isSuccessful || body == null) {
             return RouteSearch.Error("경로 서비스에 연결할 수 없어요.")
@@ -136,5 +172,9 @@ class CommuteRepository @Inject constructor(
         throw error
     } catch (_: Exception) {
         null
+    }
+
+    private companion object {
+        const val HOMEBOUND_CACHE_MILLIS = 6 * 60 * 60 * 1000L
     }
 }

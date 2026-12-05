@@ -68,7 +68,10 @@ internal fun ArrivalWidgetContent(snapshot: WidgetSnapshot, widgetIdentity: Stri
             snapshot.loading -> WidgetLoading()
             snapshot.failed -> WidgetMessage("도착 정보를 불러오지 못했어요.")
             snapshot.stop == null -> WidgetMessage("앱에서 위치를 확인하거나 즐겨찾기 역을 추가해 주세요.")
-            snapshot.arrivals.isEmpty() -> WidgetMessage("현재 표시할 도착 정보가 없어요.")
+            snapshot.notice != null -> WidgetMessage(snapshot.notice)
+            snapshot.arrivals.isEmpty() -> WidgetMessage(
+                if (snapshot.stop.favorite || snapshot.nearHome) "현재 표시할 도착 정보가 없어요." else "집 방향 도착 정보가 없어요."
+            )
             else -> snapshot.arrivals.take(shownRows).forEachIndexed { index, arrival ->
                 val details = ArrivalDetails(
                     stop = snapshot.stop.name,
@@ -102,7 +105,13 @@ private fun WidgetHeader(snapshot: WidgetSnapshot) {
                     style = TextStyle(color = widgetText, fontSize = 17.sp, fontWeight = FontWeight.Bold),
                     maxLines = 1
                 )
-                val source = snapshot.stop?.let { if (it.favorite) "즐겨찾기" else "가까운 역" }
+                val source = snapshot.stop?.let {
+                    when {
+                        it.favorite -> "즐겨찾기"
+                        snapshot.nearHome -> "집 근처 역 · 모든 방향"
+                        else -> "가까운 역 · 집 방향"
+                    }
+                }
                 val time = snapshot.fetchedAt?.let {
                     SimpleDateFormat("HH:mm", Locale.KOREA).format(Date(it)) + " 조회"
                 }

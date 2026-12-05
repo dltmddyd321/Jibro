@@ -2,17 +2,22 @@ package com.windrr.jibrro.presentation.widget
 
 import SubwayLineMap
 import android.content.Context
+import com.windrr.jibrro.data.commute.Homebound
+import com.windrr.jibrro.data.commute.homeboundRows
 import com.windrr.jibrro.data.commute.subwayArrival
 import com.windrr.jibrro.data.model.RealtimeArrival
 import com.windrr.jibrro.domain.commute.Coordinates
 import com.windrr.jibrro.domain.state.LocationState
 import com.windrr.jibrro.domain.state.Result
 import com.windrr.jibrro.infrastructure.LocationHelper
+import com.windrr.jibrro.presentation.commute.homeboundNotice
 import com.windrr.jibrro.presentation.widget.di.WidgetEntryPoint
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal data class WidgetStop(val name: String, val favorite: Boolean)
+internal data class WidgetStop(val name: String, val favorite: Boolean, val point: Coordinates? = null)
 internal data class WidgetArrival(
     val line: String,
     val direction: String,
@@ -27,6 +32,10 @@ internal data class WidgetSnapshot(
     val stops: List<WidgetStop> = emptyList(),
     val arrivals: List<WidgetArrival> = emptyList(),
     val fetchedAt: Long? = null,
+    /** Shown instead of arrivals when the nearest station has no homebound trains to list. */
+    val notice: String? = null,
+    /** The nearest station is the one by home, so every direction is listed. */
+    val nearHome: Boolean = false,
     val loading: Boolean = true,
     val failed: Boolean = false
 )
@@ -42,23 +51,42 @@ internal class WidgetArrivals(context: Context, private val entryPoint: WidgetEn
         val closest = point?.let { entryPoint.getClosestStationUseCase().invoke(it.latitude, it.longitude) }
         val favorites = entryPoint.getCheckStationListUseCase().invoke().first()
             .map { it.name }.distinct().sorted()
-        return listOfNotNull(closest?.let { WidgetStop(it.name, favorite = false) }) +
+        return listOfNotNull(closest?.let {
+            WidgetStop(it.name, favorite = false, point = Coordinates(it.lat, it.lng).takeIf { point -> point.isValid })
+        }) +
             favorites.map { WidgetStop(it, favorite = true) }
     }
 
-    suspend fun arrivals(snapshot: WidgetSnapshot): WidgetSnapshot {
-        val stop = snapshot.stop ?: return snapshot.copy(loading = false)
+    suspend fun arrivals(snapshot: WidgetSnapshot): WidgetSnapshot = coroutineScope {
+        val stop = snapshot.stop ?: return@coroutineScope snapshot.copy(loading = false)
         val name = if (stop.name == "서울역") "서울" else stop.name
+        // The nearest station only lists trains that lead home; favorites list everything.
+        val homebound = if (stop.favorite) null else async { homebound(stop) }
         val result = entryPoint.getSubwayArrivalDataUseCase().execute(statnNm = name)
+        val direction = homebound?.await()
+        val notice = direction?.let(::homeboundNotice)
         val now = System.currentTimeMillis()
-        return when (result) {
-            is Result.Success -> snapshot.copy(
-                arrivals = widgetArrivals(result.data.orEmpty(), now),
-                fetchedAt = now,
-                loading = false
-            )
+        when {
+            notice != null -> snapshot.copy(notice = notice, fetchedAt = now, loading = false)
+            result is Result.Success -> {
+                val rows = result.data.orEmpty().let { rows ->
+                    if (direction is Homebound.Rides) homeboundRows(rows, direction.legs) else rows
+                }
+                snapshot.copy(
+                    arrivals = widgetArrivals(rows, now),
+                    nearHome = direction == Homebound.NearHome,
+                    fetchedAt = now,
+                    loading = false
+                )
+            }
             else -> snapshot.copy(loading = false, failed = true)
         }
+    }
+
+    private suspend fun homebound(stop: WidgetStop): Homebound {
+        val home = entryPoint.settingsLocalDataSource().homeLocation.first() ?: return Homebound.NoHome
+        val point = stop.point ?: return Homebound.Unavailable("역 위치를 찾지 못해 집 방향을 확인하지 못했어요.")
+        return entryPoint.commuteRepository().homebound(stop.name, point, home.point)
     }
 }
 

@@ -37,7 +37,7 @@ class ArrivalInfoWidget : GlanceAppWidget() {
                 var pending = snapshot.value.copy(arrivals = emptyList(), fetchedAt = null, loading = true, failed = false)
                 snapshot.value = pending
                 snapshot.value = try {
-                    withTimeoutOrNull(10_000) {
+                    withTimeoutOrNull(15_000) {
                         val stops = data.stops()
                         val selected = stops.firstOrNull { it.favorite && it.name == request.favorite }
                         pending = WidgetSnapshot(selected ?: stops.firstOrNull(), stops)
