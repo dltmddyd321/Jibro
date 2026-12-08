@@ -40,3 +40,9 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# iOS
+jibrro/iosApp/build/
+jibrro/iosApp/**/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
