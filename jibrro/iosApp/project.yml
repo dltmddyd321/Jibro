@@ -18,6 +18,9 @@ targets:
     platform: iOS
     sources:
       - path: iosApp
+      # One station list for both apps: bundle the Android asset instead of copying it.
+      - path: ../app/src/main/assets/stationList.json
+        buildPhase: resources
     preBuildScripts:
       # Builds the Kotlin `shared` module into JibroShared.framework for whatever Xcode is
       # building right now (simulator or device, Debug or Release), before Swift compiles.

@@ -8,31 +8,69 @@
 
 /* Begin PBXBuildFile section */
 		56B0305B5D3847FC6B326502 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */; };
+		71832EDBC6B3CB70E5C9A74C /* stationList.json in Resources */ = {isa = PBXBuildFile; fileRef = EB272A93D53C12CD4D1D1AEB /* stationList.json */; };
 		9A43FFC12826CABF0DB0DE01 /* JibroApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7F4518B10842F8635439B06 /* JibroApp.swift */; };
+		BF33BBFF7A78C3C4FD445290 /* BundleStationRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230A99E8287CFE935A3CD6BB /* BundleStationRepository.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		230A99E8287CFE935A3CD6BB /* BundleStationRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleStationRepository.swift; sourceTree = "<group>"; };
 		86038AE1032E284E79B32AD6 /* iosApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		E7F4518B10842F8635439B06 /* JibroApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JibroApp.swift; sourceTree = "<group>"; };
+		EB272A93D53C12CD4D1D1AEB /* stationList.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = stationList.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		099476389034F3F873C74E69 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				76DBEB6FD4359CEB755E637F /* main */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		141451637968D317B9B44812 /* app */ = {
+			isa = PBXGroup;
+			children = (
+				099476389034F3F873C74E69 /* src */,
+			);
+			path = app;
+			sourceTree = "<group>";
+		};
 		1DB4B685CAEE8BEFEBBAEF94 /* iosApp */ = {
 			isa = PBXGroup;
 			children = (
+				230A99E8287CFE935A3CD6BB /* BundleStationRepository.swift */,
 				CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */,
 				E7F4518B10842F8635439B06 /* JibroApp.swift */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
 		};
+		1F586A920498C5B79CDA4C20 /* assets */ = {
+			isa = PBXGroup;
+			children = (
+				EB272A93D53C12CD4D1D1AEB /* stationList.json */,
+			);
+			path = assets;
+			sourceTree = "<group>";
+		};
 		38B69C3F79CD97858CF7B609 = {
 			isa = PBXGroup;
 			children = (
 				1DB4B685CAEE8BEFEBBAEF94 /* iosApp */,
+				F841432F9777F16B7002EF25 /* jibrro */,
 				94C98B8B3A2BFC1966447269 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		76DBEB6FD4359CEB755E637F /* main */ = {
+			isa = PBXGroup;
+			children = (
+				1F586A920498C5B79CDA4C20 /* assets */,
+			);
+			path = main;
 			sourceTree = "<group>";
 		};
 		94C98B8B3A2BFC1966447269 /* Products */ = {
@@ -41,6 +79,15 @@
 				86038AE1032E284E79B32AD6 /* iosApp.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		F841432F9777F16B7002EF25 /* jibrro */ = {
+			isa = PBXGroup;
+			children = (
+				141451637968D317B9B44812 /* app */,
+			);
+			name = jibrro;
+			path = ..;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -52,6 +99,7 @@
 			buildPhases = (
 				4B44A75E2FD10EFE3C97FCF5 /* Compile Kotlin Framework */,
 				297B59D9CE634556D6007C40 /* Sources */,
+				1623B02D10928C8101C1F806 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -94,6 +142,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		1623B02D10928C8101C1F806 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				71832EDBC6B3CB70E5C9A74C /* stationList.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXShellScriptBuildPhase section */
 		4B44A75E2FD10EFE3C97FCF5 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -121,6 +180,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BF33BBFF7A78C3C4FD445290 /* BundleStationRepository.swift in Sources */,
 				56B0305B5D3847FC6B326502 /* ContentView.swift in Sources */,
 				9A43FFC12826CABF0DB0DE01 /* JibroApp.swift in Sources */,
 			);
