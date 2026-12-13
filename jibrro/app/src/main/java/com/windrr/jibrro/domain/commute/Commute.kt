@@ -42,5 +42,8 @@ data class BoardingArrival(
     val status: String? = null,
     val line: String? = null,
     val serviceEnded: Boolean = false,
-    val direction: String? = null
+    val direction: String? = null,
+    /** Realtime subway line id (e.g. 1075), used to follow the train on the detail screen. */
+    val subwayId: String? = null,
+    val trainNo: String? = null
 )

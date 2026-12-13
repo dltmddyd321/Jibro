@@ -67,7 +67,7 @@ private fun subwayLineId(name: String): String? {
     return subwayLineIds[normalized]
 }
 
-private fun normalizedStation(name: String?) = name.orEmpty().replace(stationQualifier, "")
+internal fun normalizedStation(name: String?) = name.orEmpty().replace(stationQualifier, "")
     .trim().removeSuffix("역").replace(" ", "")
 
 /** Whether this realtime row is a train the rider can take for [leg] (same line, direction and path). */
@@ -159,7 +159,9 @@ internal fun subwayArrival(arrival: RealtimeArrival, nowMillis: Long): BoardingA
         stopsAway = stops,
         status = status,
         line = arrival.bstatnNm.orEmpty().takeIf(String::isNotBlank)?.plus("행"),
-        direction = arrival.updnLine.orEmpty().trim().takeIf(String::isNotBlank)
+        direction = arrival.updnLine.orEmpty().trim().takeIf(String::isNotBlank),
+        subwayId = arrival.subwayId.orEmpty().takeIf(String::isNotBlank),
+        trainNo = arrival.btrainNo.orEmpty().takeIf(String::isNotBlank)
     )
 }
 

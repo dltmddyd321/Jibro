@@ -81,7 +81,10 @@ internal fun ArrivalWidgetContent(snapshot: WidgetSnapshot, widgetIdentity: Stri
                     eta = arrival.eta,
                     stopsAway = arrival.stops,
                     lastTrain = arrival.lastTrain,
-                    fetchedAt = snapshot.fetchedAt
+                    fetchedAt = snapshot.fetchedAt,
+                    subwayId = arrival.subwayId,
+                    updnLine = arrival.updnLine,
+                    trainNo = arrival.trainNo
                 )
                 WidgetArrivalRow(arrival, expanded, details, "$widgetIdentity/$index")
                 Spacer(GlanceModifier.height(3.dp))
