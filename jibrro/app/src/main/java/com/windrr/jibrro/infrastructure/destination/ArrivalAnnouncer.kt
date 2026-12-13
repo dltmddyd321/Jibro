@@ -71,6 +71,7 @@ internal class ArrivalAnnouncer(context: Context) {
             .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
+        // Worn audio only: speakers and car audio should get the loud alarm, not a whisper.
         private val EARPHONES = buildSet {
             add(AudioDeviceInfo.TYPE_WIRED_HEADSET)
             add(AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
@@ -78,7 +79,6 @@ internal class ArrivalAnnouncer(context: Context) {
             add(AudioDeviceInfo.TYPE_USB_HEADSET)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 add(AudioDeviceInfo.TYPE_BLE_HEADSET)
-                add(AudioDeviceInfo.TYPE_BLE_SPEAKER)
             }
         }
     }

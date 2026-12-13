@@ -35,7 +35,7 @@ import com.windrr.jibrro.infrastructure.LocationForegroundService
 import com.windrr.jibrro.infrastructure.destination.AlertStage
 import com.windrr.jibrro.infrastructure.destination.DestinationAlarmState
 import com.windrr.jibrro.infrastructure.destination.stationName
-import com.windrr.jibrro.presentation.commute.ArrivalConductor
+import com.windrr.jibrro.presentation.commute.AlarmConductor
 import com.windrr.jibrro.presentation.component.PlatformEdge
 import com.windrr.jibrro.presentation.ui.theme.JibroDisplay
 import com.windrr.jibrro.presentation.ui.theme.JibrroTheme
@@ -115,7 +115,7 @@ private fun AlarmScreen(station: String, stage: AlertStage, onDismiss: () -> Uni
             fontWeight = FontWeight.Bold,
             letterSpacing = 2.sp
         )
-        ArrivalConductor()
+        AlarmConductor(arrived)
         // Station nameplate, like the sign over the platform.
         Surface(
             Modifier.fillMaxWidth(),

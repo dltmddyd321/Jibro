@@ -11,6 +11,7 @@ import com.windrr.jibrro.domain.usecase.GetStationListUseCase
 import com.windrr.jibrro.domain.usecase.SetDestinationUseCase
 import com.windrr.jibrro.infrastructure.LocationForegroundService
 import com.windrr.jibrro.infrastructure.destination.AlertStage
+import com.windrr.jibrro.presentation.activity.DestinationAlarmActivity
 import com.windrr.jibrro.infrastructure.destination.DestinationAlarmState
 import com.windrr.jibrro.infrastructure.destination.SimulatedLocations
 import com.windrr.jibrro.infrastructure.destination.StationCode
@@ -34,7 +35,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * positions station by station along the real line so the service runs every alert stage.
  *
  * adb shell am start -n com.windrr.jibrro/.debug.AlertHarnessActivity \
- *   --es scenario stations|distance|snooze|speaker --es station 모란 --es line 8호선 --ei from 5 --ei stepMs 1500
+ *   --es scenario stations|distance|snooze|speaker|skipped|silent|earphones --es station 모란 --es line 8호선 --ei from 5 --ei stepMs 1500
  */
 class AlertHarnessActivity : ComponentActivity() {
     @EntryPoint
@@ -54,6 +55,14 @@ class AlertHarnessActivity : ComponentActivity() {
         val stepMs = intent.getIntExtra("stepMs", 1500).toLong()
         val holdMs = intent.getIntExtra("holdMs", 8000).toLong()
 
+        if (scenario == "screen") {
+            // Just show the alarm screen (no service, no sound) to check how it looks.
+            val stage = if (intent.getStringExtra("stage") == "ARRIVED") AlertStage.ARRIVED else AlertStage.NEXT_STOP
+            DestinationAlarmState.ringing.value = stage
+            startActivity(DestinationAlarmActivity.intent(this, stationName, stage))
+            finish()
+            return
+        }
         val deps = EntryPoints.get(applicationContext, Deps::class.java)
         val app = applicationContext
         running?.cancel()
@@ -73,13 +82,21 @@ class AlertHarnessActivity : ComponentActivity() {
                 SimulatedLocations.points.resetReplayCache()
                 SimulatedLocations.ignoreStations.value = scenario == "distance"
                 SimulatedLocations.forceSpeaker.value = scenario == "speaker"
+                SimulatedLocations.forceEarphones.value = scenario == "earphones"
                 SimulatedLocations.active.value = true
                 deps.setDestination()(Destination(target.bldn_id, target.name, target.lat, target.lng))
                 app.syncDestinationAlert(Destination(target.bldn_id, target.name, target.lat, target.lng))
                 delay(2_500)
 
-                val points = if (scenario == "distance") straightApproach(route.first().let { Coordinates(it.lat, it.lng) }, Coordinates(target.lat, target.lng))
-                    else route.map { Coordinates(it.lat, it.lng) }
+                val stops = route.map { Coordinates(it.lat, it.lng) }
+                val points = when (scenario) {
+                    "distance" -> straightApproach(stops.first(), Coordinates(target.lat, target.lng))
+                    // Underground gap: three stations out, then straight onto the platform.
+                    "skipped" -> listOf(stops[stops.size - 4], stops.last())
+                    // Location stops two stations out; the backup alarm must ring on its own.
+                    "silent" -> stops.dropLast(2)
+                    else -> stops
+                }
                 for (point in points) {
                     SimulatedLocations.points.emit(point)
                     delay(stepMs)
@@ -90,6 +107,15 @@ class AlertHarnessActivity : ComponentActivity() {
                         if (scenario == "snooze") command(Action.ACTION_SNOOZE_ALARM) else command(Action.ACTION_DISMISS_ALARM)
                         delay(1_000)
                     }
+                }
+                if (scenario == "silent") {
+                    log("location quiet, waiting for the backup alarm")
+                    val rang = withTimeoutOrNull(240_000) { DestinationAlarmState.ringing.first { it == AlertStage.NEXT_STOP } }
+                    log(if (rang != null) "backup alarm observed" else "no backup alarm")
+                    delay(holdMs)
+                    command(Action.ACTION_DISMISS_ALARM)
+                    delay(1_000)
+                    command(Action.ACTION_STOP_SERVICE)
                 }
                 // Arrival alarm (snooze scenario) waits for the script to probe, then is dismissed.
                 if (withTimeoutOrNull(5_000) { DestinationAlarmState.ringing.first { it == AlertStage.ARRIVED } } != null) {
@@ -105,6 +131,7 @@ class AlertHarnessActivity : ComponentActivity() {
                 SimulatedLocations.active.value = false
                 SimulatedLocations.ignoreStations.value = false
                 SimulatedLocations.forceSpeaker.value = false
+                SimulatedLocations.forceEarphones.value = false
             }
         }
     }

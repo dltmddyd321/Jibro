@@ -7,6 +7,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.platform.LocalContext
 import android.provider.Settings
 import android.os.Build
+import android.os.PowerManager
 import android.net.Uri
 import android.content.Intent
 import android.app.NotificationManager
@@ -141,6 +142,7 @@ internal fun DestinationAlertScreen(
                     FeatureHeader("내릴 역을 골라요", "3정거장 전부터 알려주고,\n다음 역이 내릴 역이면 알람으로 깨워요.")
                 }
                 item { FullScreenAlarmHint() }
+                item { BatteryUnrestrictedHint() }
                 if (destination != null) {
                     item {
                         Surface(
@@ -235,6 +237,39 @@ internal fun DestinationAlertScreen(
 
 /** "모란" → "모란역"; always ends in 역, so "으로" reads naturally after it. */
 private fun stationName(name: String) = if (name.endsWith("역")) name else "${name}역"
+
+/**
+ * Battery optimization can stop the tracking service on long rides (Samsung's "sleeping apps"
+ * especially). Asks the rider to set the app's battery use to unrestricted.
+ */
+@Composable
+private fun BatteryUnrestrictedHint() {
+    val context = LocalContext.current
+    var unrestricted by remember { mutableStateOf(true) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            unrestricted = context.getSystemService(PowerManager::class.java)
+                .isIgnoringBatteryOptimizations(context.packageName)
+        }
+    }
+    if (unrestricted) return
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(18.dp), color = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("배터리 사용을 '제한 없음'으로 바꿔 주세요", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "오래 이동하는 동안 휴대폰이 배터리를 아끼려고 목적지 알림을 멈출 수 있어요. 앱 정보 → 배터리에서 '제한 없음'을 골라 주세요.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            TextButton(onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                )
+            }) { Text("설정하러 가기") }
+        }
+    }
+}
 
 /** Android 14+ may block the lock-screen alarm screen; offer the setting when it does. */
 @Composable
