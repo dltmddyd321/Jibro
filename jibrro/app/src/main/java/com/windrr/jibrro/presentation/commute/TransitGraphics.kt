@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.windrr.jibrro.domain.commute.BoardingArrival
 import com.windrr.jibrro.domain.commute.TransitMode
 import com.windrr.jibrro.presentation.component.LineBadge
+import com.windrr.jibrro.presentation.component.SignBadge
 import com.windrr.jibrro.presentation.ui.theme.Signage
 import com.windrr.jibrro.presentation.ui.theme.subwayLineColor
 
@@ -173,14 +174,7 @@ internal fun DirectionBadge(direction: String?) {
         "하행" -> "↓ 하행"
         else -> label
     }
-    Surface(shape = RoundedCornerShape(8.dp), color = background, contentColor = foreground) {
-        Text(
-            display,
-            Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold
-        )
-    }
+    SignBadge(display, background, foreground)
 }
 
 @Composable

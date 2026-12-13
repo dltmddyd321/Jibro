@@ -91,6 +91,7 @@ import com.windrr.jibrro.presentation.commute.TransitLoadingContent
 import com.windrr.jibrro.presentation.commute.homeRouteItems
 import com.windrr.jibrro.presentation.component.BannerAdView
 import com.windrr.jibrro.presentation.component.DestinationBanner
+import com.windrr.jibrro.presentation.component.LastTrainBadge
 import com.windrr.jibrro.presentation.component.ImportantAlertPermissionOverlay
 import com.windrr.jibrro.presentation.component.JibrroDrawer
 import com.windrr.jibrro.presentation.component.JibrroPermissionDialog
@@ -469,15 +470,7 @@ class MainActivity : ComponentActivity() {
                         LineBadge(line, lineColor)
                     }
                     DirectionBadge(arrival.direction)
-                    if (lstcarAt == "1") {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = colors.errorContainer,
-                            contentColor = colors.onErrorContainer
-                        ) {
-                            Text("막차", Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
+                    if (lstcarAt == "1") LastTrainBadge()
                 }
                 ArrivalDisplay(arrival, hint = trainLineNm, onDetails = {
                     startActivity(ArrivalDetails.from(
