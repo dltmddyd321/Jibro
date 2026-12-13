@@ -1,6 +1,7 @@
 package com.windrr.jibrro.presentation.component
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -91,15 +93,27 @@ internal fun RailTrack(modifier: Modifier = Modifier) {
 internal val TRACK_HEIGHT = 18.dp
 internal val RAIL_TOP = 2.dp
 
-/** Filled rounded badge in the official line color, e.g. "2호선". */
+/**
+ * Pill-shaped label used for line, direction and last-train tags. Every badge shares this
+ * height, shape and type so badges sitting side by side line up.
+ */
 @Composable
-internal fun LineBadge(text: String, color: Color, modifier: Modifier = Modifier) {
-    Surface(modifier, shape = RoundedCornerShape(50), color = color, contentColor = onLineColor(color)) {
-        Text(
-            text,
-            Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold
-        )
+internal fun SignBadge(text: String, background: Color, foreground: Color, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = RoundedCornerShape(50), color = background, contentColor = foreground) {
+        Box(Modifier.height(BADGE_HEIGHT).padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
+            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }
+
+internal val BADGE_HEIGHT = 28.dp
+
+/** Filled badge in the official line color, e.g. "2호선". */
+@Composable
+internal fun LineBadge(text: String, color: Color, modifier: Modifier = Modifier) =
+    SignBadge(text, color, onLineColor(color), modifier)
+
+/** "막차" tag. */
+@Composable
+internal fun LastTrainBadge(modifier: Modifier = Modifier) =
+    SignBadge("막차", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, modifier)

@@ -3,6 +3,7 @@ package com.windrr.jibrro.presentation.activity
 import com.windrr.jibrro.presentation.ui.theme.JibroDisplay
 import com.windrr.jibrro.presentation.ui.theme.Signage
 import com.windrr.jibrro.presentation.component.LineBadge
+import com.windrr.jibrro.presentation.component.LastTrainBadge
 import com.windrr.jibrro.presentation.commute.rideColor
 import com.windrr.jibrro.domain.commute.TransitMode
 import android.os.Bundle
@@ -173,14 +174,7 @@ internal fun ArrivalDetailContent(
             ) {
                 LineBadge(details.line, rideColor(if (details.bus) TransitMode.BUS else TransitMode.SUBWAY, details.line))
                 DirectionBadge(details.direction)
-                if (details.lastTrain) {
-                    Surface(shape = RoundedCornerShape(8.dp), color = colors.tertiaryContainer) {
-                        Text(
-                            "막차", Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                if (details.lastTrain) LastTrainBadge()
             }
         }
 
