@@ -24,7 +24,10 @@ internal data class WidgetArrival(
     val destination: String,
     val eta: String?,
     val stops: String?,
-    val lastTrain: Boolean
+    val lastTrain: Boolean,
+    val subwayId: String? = null,
+    val updnLine: String? = null,
+    val trainNo: String? = null
 )
 
 internal data class WidgetSnapshot(
@@ -121,7 +124,10 @@ internal fun widgetArrivals(rows: List<RealtimeArrival>, now: Long): List<Widget
             row.bstatnNm.orEmpty().takeIf { it.isNotBlank() }?.plus("행").orEmpty(),
             eta,
             arrival.stopsAway?.takeIf { it > 0 }?.let { "${it}정거장 전" },
-            row.lstcarAt == "1"
+            row.lstcarAt == "1",
+            subwayId = arrival.subwayId,
+            updnLine = arrival.direction,
+            trainNo = arrival.trainNo
         )
     }
 }

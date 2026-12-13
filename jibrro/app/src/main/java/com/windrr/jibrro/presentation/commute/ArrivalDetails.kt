@@ -18,7 +18,11 @@ internal data class ArrivalDetails(
     val eta: String? = null,
     val stopsAway: String? = null,
     val lastTrain: Boolean = false,
-    val fetchedAt: Long? = null
+    val fetchedAt: Long? = null,
+    /** Realtime subway line id, raw up/down direction and train number for the live track. */
+    val subwayId: String? = null,
+    val updnLine: String? = null,
+    val trainNo: String? = null
 ) : Serializable {
     fun intent(context: Context, widgetRowKey: String? = null): Intent =
         Intent(context, ArrivalDetailActivity::class.java).putExtra(EXTRA, this).apply {
@@ -51,7 +55,10 @@ internal data class ArrivalDetails(
             eta = arrival.status?.takeIf(String::isNotBlank)
                 ?: arrival.seconds?.takeIf { it >= 0 }?.let(::formatArrivalDuration),
             stopsAway = arrival.stopsAway?.takeIf { it > 0 }?.let { "${it}정거장 전" },
-            lastTrain = lastTrain
+            lastTrain = lastTrain,
+            subwayId = arrival.subwayId.takeIf { mode == TransitMode.SUBWAY },
+            updnLine = arrival.direction.takeIf { mode == TransitMode.SUBWAY },
+            trainNo = arrival.trainNo.takeIf { mode == TransitMode.SUBWAY }
         )
     }
 }
