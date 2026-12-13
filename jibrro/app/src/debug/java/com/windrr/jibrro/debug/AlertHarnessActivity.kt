@@ -11,6 +11,7 @@ import com.windrr.jibrro.domain.usecase.GetStationListUseCase
 import com.windrr.jibrro.domain.usecase.SetDestinationUseCase
 import com.windrr.jibrro.infrastructure.LocationForegroundService
 import com.windrr.jibrro.infrastructure.destination.AlertStage
+import com.windrr.jibrro.presentation.activity.DestinationAlarmActivity
 import com.windrr.jibrro.infrastructure.destination.DestinationAlarmState
 import com.windrr.jibrro.infrastructure.destination.SimulatedLocations
 import com.windrr.jibrro.infrastructure.destination.StationCode
@@ -54,6 +55,14 @@ class AlertHarnessActivity : ComponentActivity() {
         val stepMs = intent.getIntExtra("stepMs", 1500).toLong()
         val holdMs = intent.getIntExtra("holdMs", 8000).toLong()
 
+        if (scenario == "screen") {
+            // Just show the alarm screen (no service, no sound) to check how it looks.
+            val stage = if (intent.getStringExtra("stage") == "ARRIVED") AlertStage.ARRIVED else AlertStage.NEXT_STOP
+            DestinationAlarmState.ringing.value = stage
+            startActivity(DestinationAlarmActivity.intent(this, stationName, stage))
+            finish()
+            return
+        }
         val deps = EntryPoints.get(applicationContext, Deps::class.java)
         val app = applicationContext
         running?.cancel()
