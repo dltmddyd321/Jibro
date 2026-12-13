@@ -12,8 +12,15 @@ internal enum class AlertStage {
     ARRIVED
 }
 
-/** One location fix reduced to what the policy needs. */
-internal data class ApproachFix(val distanceMeters: Double, val stationsAway: Int?)
+/**
+ * One location fix reduced to what the policy needs. [accuracyMeters] is the fix's horizontal
+ * accuracy when known; underground, network fixes can be off by a kilometer or more.
+ */
+internal data class ApproachFix(
+    val distanceMeters: Double,
+    val stationsAway: Int?,
+    val accuracyMeters: Double? = null
+)
 
 /**
  * Decides when each [AlertStage] fires. Stages only escalate and each fires once; a stage
@@ -26,23 +33,44 @@ internal class DestinationAlertPolicy {
     /** True when the rider asked to be woken again on arrival (snooze on the alarm screen). */
     var alarmOnArrival: Boolean = false
 
+    /** True once the rider turned the next-stop alarm off themselves, i.e. they are awake. */
+    var nextStopAcknowledged: Boolean = false
+
+    /**
+     * The arrival rings the alarm unless the rider already silenced the next-stop alarm. If that
+     * alarm was skipped (sparse fixes underground) or timed out unanswered, arrival is the last
+     * chance to wake them.
+     */
+    val ringOnArrival: Boolean get() = alarmOnArrival || !nextStopAcknowledged
+
+    /** Whether the loud next-stop alarm has already rung (or been passed) on this approach. */
+    val alarmed: Boolean get() = reached?.let { it >= AlertStage.NEXT_STOP } == true
+
     fun stageFor(fix: ApproachFix): AlertStage? {
         val distance = fix.distanceMeters
         if (!distance.isFinite() || distance < 0) return null
         val away = fix.stationsAway
-        return when {
-            distance <= ARRIVED_METERS || (away == 0 && distance <= STATION_ARRIVED_METERS) -> AlertStage.ARRIVED
-            away != null -> when (away) {
-                0, 1 -> AlertStage.NEXT_STOP
-                2 -> AlertStage.PREPARE
-                3 -> AlertStage.HEADS_UP
-                else -> null
-            }
+        val arrived = distance <= ARRIVED_METERS || (away == 0 && distance <= STATION_ARRIVED_METERS)
+        if (arrived) {
+            // A fix too rough to place the rider on the platform may wake them, never end the trip.
+            val accuracy = fix.accuracyMeters
+            return if (accuracy != null && accuracy > MAX_ARRIVAL_ACCURACY) AlertStage.NEXT_STOP else AlertStage.ARRIVED
+        }
+        val byStations = when (away) {
+            0, 1 -> AlertStage.NEXT_STOP
+            2 -> AlertStage.PREPARE
+            3 -> AlertStage.HEADS_UP
+            else -> null
+        }
+        val byDistance = when {
             distance <= 500 -> AlertStage.NEXT_STOP
             distance <= 1_000 -> AlertStage.PREPARE
             distance <= 2_000 -> AlertStage.HEADS_UP
             else -> null
         }
+        // Station counts come from station numbering, which has gaps on some lines (e.g. A042,
+        // or K138 → K312), so a wrong large count must never hide what the distance says.
+        return listOfNotNull(byStations, byDistance).maxOrNull()
     }
 
     /** Returns the stage to announce for this fix, or null when nothing new happened. */
@@ -65,10 +93,39 @@ internal class DestinationAlertPolicy {
         }
     }
 
-    private companion object {
-        const val ARRIVED_METERS = 250.0
-        const val STATION_ARRIVED_METERS = 400.0
-        const val RESET_METERS = 2_500.0
+    /**
+     * Location went quiet (deep tunnel, location turned off) after [lastFix]. Returns true when,
+     * at a typical subway pace, the rider is probably one station from the destination by now
+     * and the next-stop alarm hasn't rung yet: time to ring a backup alarm.
+     */
+    fun backupDue(lastFix: ApproachFix, silentMillis: Long): Boolean =
+        !alarmed && silentMillis >= backupDelayMillis(lastFix)
+
+    /** Records that a backup alarm rang, so the next real fix doesn't ring the same stage again. */
+    fun markBackupRung() {
+        reached = maxOf(reached ?: AlertStage.NEXT_STOP, AlertStage.NEXT_STOP)
+    }
+
+    companion object {
+        private const val ARRIVED_METERS = 250.0
+        private const val STATION_ARRIVED_METERS = 400.0
+        private const val RESET_METERS = 2_500.0
+        /** Fixes rougher than this can't tell "at the platform" from "one station before". */
+        const val MAX_ARRIVAL_ACCURACY = 300.0
+        /** Typical time between two stations, door to door. */
+        const val MILLIS_PER_STATION = 120_000L
+        /** Roughly one station per kilometer in Seoul; erring short rings earlier, which is safer. */
+        const val METERS_PER_STATION = 1_000.0
+        /** Never treat a short gap in fixes as a reason to ring. */
+        const val MIN_SILENCE_MILLIS = 90_000L
+
+        /** How long without fixes before the backup alarm rings, from where the rider last was. */
+        fun backupDelayMillis(lastFix: ApproachFix): Long {
+            val stations = lastFix.stationsAway?.takeIf { it in 0..3 }
+                ?: kotlin.math.ceil(lastFix.distanceMeters / METERS_PER_STATION).toInt()
+            // Ring one station early, so the rider is up before the doors open.
+            return maxOf((stations - 1) * MILLIS_PER_STATION, MIN_SILENCE_MILLIS)
+        }
     }
 }
 

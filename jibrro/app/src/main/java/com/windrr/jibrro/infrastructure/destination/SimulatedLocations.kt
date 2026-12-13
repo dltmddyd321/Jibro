@@ -15,4 +15,6 @@ internal object SimulatedLocations {
     val ignoreStations = MutableStateFlow(false)
     /** Treat earphones as disconnected, to exercise the loud speaker alarm. */
     val forceSpeaker = MutableStateFlow(false)
+    /** Treat earphones as connected, to exercise the quiet alarm and its escalation to loud. */
+    val forceEarphones = MutableStateFlow(false)
 }

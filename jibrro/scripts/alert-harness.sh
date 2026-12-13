@@ -3,7 +3,8 @@
 #
 #   scripts/alert-harness.sh            # all scenarios
 #   scripts/alert-harness.sh stations   # one scenario: stations | distance | snooze | lockscreen | speaker
-#   (speaker really rings the alarm sound for a few seconds)
+#                                       #   | skipped | silent | earphones
+#   (speaker and earphones really ring the alarm sound for a few seconds; silent takes ~2.5 min)
 #
 # Needs a connected, unlocked phone. Artifacts (logs, notification dumps, screenshots) go to
 # app/build/alert-harness/<timestamp>/.
@@ -14,7 +15,7 @@ PKG=com.windrr.jibrro
 ADB="${ADB:-$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")}"
 OUT="app/build/alert-harness/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
-SCENARIOS=("${@:-stations distance snooze lockscreen speaker}")
+SCENARIOS=("${@:-stations distance snooze lockscreen speaker skipped silent earphones}")
 read -r -a SCENARIOS <<< "${SCENARIOS[*]}"
 RESULTS=()
 FAILED=0
@@ -152,6 +153,38 @@ for scenario in "${SCENARIOS[@]}"; do
       check_record "loud alarm plays on the alarm stream" 1003 "$dir/notifications-next-stop.txt" 'usage=USAGE_ALARM'
       check_flag "loud alarm repeats (FLAG_INSISTENT)" 1003 "$dir/notifications-next-stop.txt" 0x4 INSISTENT
       check "no announcement without earphones" "$dir/log.txt" 'announcement stage=NEXT_STOP earphones=false'
+      check "trip finished and destination cleared" "$dir/log.txt" 'trip finished'
+      ;;
+    skipped)
+      start skipped
+      wait_log 'alarm stage=ARRIVED' 40
+      wait_log 'trip finished' 60
+      alertlog >"$dir/log.txt"
+      check "3 stations before → heads-up" "$dir/log.txt" 'stage=HEADS_UP .*stationsAway=3'
+      if grep -Eq 'stage=NEXT_STOP' "$dir/log.txt"; then fail "next stop really was skipped"; else pass "next stop really was skipped"; fi
+      check "skipped next-stop alarm → arrival rings the alarm" "$dir/log.txt" 'alarm stage=ARRIVED channel=destination_alarm_'
+      check "dismissing the arrival alarm ends the trip" "$dir/log.txt" 'trip finished'
+      ;;
+    silent)
+      start silent --ei holdMs 3000
+      wait_log 'backup alarm observed|no backup alarm' 260
+      wait_log 'trip finished' 30
+      "$ADB" shell dumpsys notification --noredact >"$dir/notifications.txt"
+      alertlog >"$dir/log.txt"
+      check "2 stations before → prepare" "$dir/log.txt" 'stage=PREPARE .*stationsAway=2'
+      check "location quiet is noticed" "$dir/log.txt" 'location quiet for [0-9]+s'
+      check "backup alarm rings without location" "$dir/log.txt" 'backup alarm after [0-9]+s without location'
+      check "backup alarm uses an alarm channel" "$dir/log.txt" 'alarm stage=NEXT_STOP channel=destination_alarm_'
+      check "trip finished and destination cleared" "$dir/log.txt" 'trip finished'
+      ;;
+    earphones)
+      start earphones --ei holdMs 52000
+      wait_log 'alarm escalated to loud|trip finished' 120
+      wait_log 'trip finished' 60
+      alertlog >"$dir/log.txt"
+      check "earphones → quiet alarm first" "$dir/log.txt" 'alarm stage=NEXT_STOP channel=destination_alarm_earphones'
+      check "announcement repeats while unanswered" "$dir/log.txt" 'announcement stage=null'
+      check "unanswered quiet alarm escalates to loud" "$dir/log.txt" 'alarm escalated to loud after [0-9]+s'
       check "trip finished and destination cleared" "$dir/log.txt" 'trip finished'
       ;;
     *) fail "unknown scenario $scenario" ;;

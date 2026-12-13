@@ -30,7 +30,8 @@ class LocationHelper @Inject constructor(
     private val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
 
     @android.annotation.SuppressLint("MissingPermission")
-    fun preciseLocationUpdates(): Flow<Coordinates> = callbackFlow {
+    /** Precise location updates with each fix's horizontal accuracy (null when unknown). */
+    fun preciseLocationUpdates(): Flow<LocationFix> = callbackFlow {
         if (!context.hasPreciseLocationPermission()) {
             close(SecurityException("Precise location permission required"))
             return@callbackFlow
@@ -43,7 +44,8 @@ class LocationHelper @Inject constructor(
             override fun onLocationResult(result: LocationResult) {
                 result.lastLocation?.let { location ->
                     val point = Coordinates(location.latitude, location.longitude)
-                    if (point.isValid) trySend(point)
+                    val accuracy = location.accuracy.takeIf { location.hasAccuracy() }?.toDouble()
+                    if (point.isValid) trySend(LocationFix(point, accuracy))
                 }
             }
         }
@@ -146,3 +148,6 @@ class LocationHelper @Inject constructor(
                 }
         }
 }
+
+/** One location reading: where, and how sure (radius in meters, null when unknown). */
+data class LocationFix(val point: Coordinates, val accuracyMeters: Double? = null)
