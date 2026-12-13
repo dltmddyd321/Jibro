@@ -248,7 +248,8 @@ class MainActivity : ComponentActivity() {
                             onEditHome = { showHomePicker = true },
                             onRequestLocation = { showLocationGuide = true },
                             onRefresh = refresh,
-                            onArrivalDetails = { startActivity(it.intent(this@MainActivity)) }
+                            onArrivalDetails = { startActivity(it.intent(this@MainActivity)) },
+                            destinationName = destination?.name
                         )
                         sections.forEach { name ->
                             // The nearest station only lists trains that lead home (every direction when

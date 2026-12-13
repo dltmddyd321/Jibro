@@ -67,10 +67,14 @@ internal fun LazyListScope.homeRouteItems(
     onEditHome: () -> Unit,
     onRequestLocation: () -> Unit,
     onRefresh: () -> Unit,
-    onArrivalDetails: ((ArrivalDetails) -> Unit)? = null
+    onArrivalDetails: ((ArrivalDetails) -> Unit)? = null,
+    destinationName: String? = null
 ) {
     item(key = "commute-home") {
-        HomeHero(home, hasPermission, origin, nearestStation, locating, onEditHome, onRequestLocation, onRefresh)
+        HomeHero(
+            heroTitle(destinationName, nearHome = state == CommuteUiState.NearHome),
+            home, hasPermission, origin, nearestStation, locating, onEditHome, onRequestLocation, onRefresh
+        )
     }
     if (home == null || !hasPermission) return
     if (origin == null) {
@@ -136,9 +140,21 @@ internal fun LazyListScope.homeRouteItems(
     }
 }
 
+/** Small caption and big title at the top of the hero card. */
+internal data class HeroTitle(val caption: String, val title: String)
+
+/** The destination alert's station when one is set, "우리집" when already home, otherwise "집으로". */
+internal fun heroTitle(destinationName: String?, nearHome: Boolean): HeroTitle = when {
+    !destinationName.isNullOrBlank() ->
+        HeroTitle("DESTINATION", if (destinationName.endsWith("역")) destinationName else "${destinationName}역")
+    nearHome -> HeroTitle("AT HOME", "우리집")
+    else -> HeroTitle("HOME BOUND", "집으로")
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeHero(
+    heading: HeroTitle,
     home: HomeLocation?,
     hasPermission: Boolean,
     origin: Coordinates?,
@@ -173,14 +189,21 @@ private fun HomeHero(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "HOME BOUND",
+                    heading.caption,
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = JibroDisplay,
                     fontWeight = FontWeight.Bold,
                     color = Signage.SafetyYellow,
                     letterSpacing = 1.5.sp
                 )
-                Text("집으로", style = MaterialTheme.typography.headlineLarge, fontFamily = JibroDisplay, fontWeight = FontWeight.Bold)
+                Text(
+                    heading.title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontFamily = JibroDisplay,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (home == null) {
                     Text("집을 설정하면 귀가 교통편을 한눈에 볼 수 있어요.", style = MaterialTheme.typography.bodyMedium)
                 } else {
