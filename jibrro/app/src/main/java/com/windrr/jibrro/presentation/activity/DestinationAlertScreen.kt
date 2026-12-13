@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -70,6 +71,7 @@ internal fun DestinationAlertScreen(
     var requestingPermissions by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var confirmingReplace by remember { mutableStateOf<Destination?>(null) }
     val groups = remember(stations) { stations.groupBy { it.name } }
     val keyword = query.trim().removeSuffix("역").ifBlank { query.trim() }
     val matches = remember(groups, keyword) {
@@ -102,6 +104,28 @@ internal fun DestinationAlertScreen(
                     (pending ?: destination)?.let { save(it) }
                 },
                 onDismiss = { requestingPermissions = false }
+            )
+        }
+
+        fun start(selected: Destination) {
+            if (permissions.ready) save(selected) else requestingPermissions = true
+        }
+        confirmingReplace?.let { selected ->
+            AlertDialog(
+                onDismissRequest = { confirmingReplace = null },
+                title = { Text("목적지를 바꿀까요?") },
+                text = {
+                    Text("이미 ${stationName(destination?.name.orEmpty())} 목적지 알림이 설정되어 있어요.\n취소하고 ${stationName(selected.name)}으로 새로 설정하시겠습니까?")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmingReplace = null
+                        start(selected)
+                    }) { Text("새로 설정") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmingReplace = null }) { Text("취소") }
+                }
             )
         }
 
@@ -192,8 +216,9 @@ internal fun DestinationAlertScreen(
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Button(
                             onClick = {
-                                if (permissions.ready) save(selected)
-                                else requestingPermissions = true
+                                // Only one destination can be set; replacing it needs the rider's OK.
+                                if (destination != null && destination.name != selected.name) confirmingReplace = selected
+                                else start(selected)
                             },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !saving
@@ -207,6 +232,9 @@ internal fun DestinationAlertScreen(
         }
     }
 }
+
+/** "모란" → "모란역"; always ends in 역, so "으로" reads naturally after it. */
+private fun stationName(name: String) = if (name.endsWith("역")) name else "${name}역"
 
 /** Android 14+ may block the lock-screen alarm screen; offer the setting when it does. */
 @Composable
